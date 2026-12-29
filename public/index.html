@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plain Earth: NASA's maps, in plain words</title>
+<meta name="description" content="Six NASA maps on a 3D globe you can turn and zoom. Taller and brighter means more. Click any place to read what the data says there, in one plain sentence.">
+<meta name="theme-color" content="#07141f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%232f86e6'/%3E%3Cpath d='M6 15 13 3l5 7 3-4 5 9z' fill='%23ec5a45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#find">Skip to the search box</a>
+<main>
+  <div id="stage" class="stage">
+    <canvas id="globe" tabindex="0" role="application" aria-label="Globe. Arrow keys turn it, plus and minus zoom, Enter reads the place in the middle."></canvas>
+    <canvas id="names" aria-hidden="true"></canvas>
+    <p id="wait" class="wait" role="status">Loading NASA's maps…</p>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="in" type="button" aria-label="Zoom in">+</button>
+      <span class="gauge" aria-hidden="true"><i id="level"></i></span>
+      <button id="out" type="button" aria-label="Zoom out">−</button>
+      <button id="home" type="button" aria-label="Show the whole globe"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h14M10 3c4 4 4 10 0 14M10 3c-4 4-4 10 0 14" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+    </div>
+  </div>
+
+  <section class="slab story" aria-labelledby="question">
+    <p class="brand">Plain Earth</p>
+    <h1 id="question">NASA's maps, in plain words</h1>
+    <p id="answer" class="answer"></p>
+    <div class="key">
+      <div id="ramp" class="ramp"></div>
+      <div id="ends" class="ends"></div>
+      <p id="rule" class="rule"></p>
+      <label class="hills">Hill height <input id="hills" type="range" min="0" max="3" step="0.1" value="1"></label>
+    </div>
+    <div id="kinds" class="kinds" role="group" aria-label="What to show" hidden></div>
+    <p id="kind-text" class="kind-text" hidden></p>
+    <h2>Show me</h2>
+    <div id="stops" class="stops"></div>
+    <details>
+      <summary>Can I trust this?</summary>
+      <p id="care"></p>
+      <p>Made from <a id="source" target="_blank" rel="noopener"></a>. Not an official NASA product.</p>
+      <p>Earth picture: NASA Blue Marble. Borders and towns: Natural Earth.</p>
+    </details>
+  </section>
+
+  <section class="slab place" aria-label="Read a place">
+    <form id="search" role="search">
+      <label for="find">Find your town</label>
+      <div class="row">
+        <input id="find" list="towns" autocomplete="off" placeholder="Ulaanbaatar">
+        <button type="submit" class="press">Go</button>
+      </div>
+      <datalist id="towns"></datalist>
+      <p id="miss" class="miss" role="alert"></p>
+    </form>
+    <div id="reading" class="reading" aria-live="polite">
+      <p class="hint">Pick any place on the globe and get one plain sentence about it.</p>
+    </div>
+  </section>
+
+  <div class="modes" role="group" aria-label="More ways to explore">
+    <button id="watch" type="button" class="press">Watch the film</button>
+    <button id="guess" type="button" class="press">Guessing game</button>
+    <button id="split" type="button" class="press" aria-pressed="false">Then and now</button>
+    <button id="sun" type="button" class="press" aria-pressed="false">Day and night</button>
+    <button id="lucky" type="button" class="press">Surprise me</button>
+    <p id="note" class="note" role="status"></p>
+  </div>
+
+  <div id="divider" class="divider" role="slider" tabindex="0" aria-label="Then and now divider" aria-valuemin="5" aria-valuemax="95" hidden>
+    <b id="then"></b><b id="now"></b><span class="grip" aria-hidden="true"></span>
+  </div>
+
+  <section id="film" class="film" aria-label="Film" hidden>
+    <div aria-live="polite"><p id="film-title" class="film-title"></p><p id="film-text"></p></div>
+    <div class="film-bar">
+      <span id="film-dots" class="film-dots" aria-hidden="true"></span>
+      <button id="voice" type="button" class="press" aria-pressed="false">Read aloud</button>
+      <button id="film-next" type="button" class="press">Next</button>
+      <button id="film-end" type="button" class="press">Close</button>
+    </div>
+  </section>
+
+  <section id="game" class="slab game" aria-label="Guessing game" hidden>
+    <p id="score" class="fine"></p>
+    <h2 id="ask"></h2>
+    <div id="picks" class="picks"></div>
+    <p id="told" class="told" aria-live="polite"></p>
+    <div class="film-bar">
+      <button id="game-next" type="button" class="press">Next question</button>
+      <button id="game-end" type="button" class="press">Close</button>
+    </div>
+  </section>
+
+  <div class="dock">
+    <div id="time" class="time slab" hidden>
+      <button id="play" type="button" class="press" aria-label="Play through time"></button>
+      <output id="when" for="frame"></output>
+      <div class="track">
+        <div id="bars" class="bars" aria-hidden="true"></div>
+        <input id="frame" type="range" min="0" step="1" aria-label="Time">
+      </div>
+    </div>
+    <nav id="topics" class="topics" aria-label="Choose a map"></nav>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

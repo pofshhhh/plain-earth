@@ -1,0 +1,14 @@
+{
+  "name": "plain-earth",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "esbuild src/main.js --bundle --format=esm --outfile=public/app.js --servedir=public --serve=4400",
+    "build": "esbuild src/main.js --bundle --format=esm --minify --outfile=public/app.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
