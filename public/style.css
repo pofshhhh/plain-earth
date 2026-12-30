@@ -142,10 +142,10 @@ a { color: #0b5394; }
 #play.on::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%); }
 #when { flex: 0 0 146px; font: 800 17px/1.1 var(--head); }
 .track { flex: 1; min-width: 0; }
-.bars { display: flex; gap: 2px; height: 30px; padding: 0 2px; }
+.bars { display: flex; height: 30px; padding: 0 2px; }
 .bars:empty { display: none; }
 .bars i { flex: 1; position: relative; }
-.bars i::before { content: ""; position: absolute; left: 0; right: 0; top: var(--t); height: var(--h); min-height: 2px; background: #8aa0ac; border-radius: 2px; }
+.bars i::before { content: ""; position: absolute; left: min(1px, 15%); right: min(1px, 15%); top: var(--t); height: var(--h); min-height: 2px; background: #8aa0ac; border-radius: 2px; }
 .bars i.now::before { background: var(--ink); }
 input[type="range"] { width: 100%; height: 24px; display: block; accent-color: var(--ink); cursor: pointer; }
 

@@ -107,8 +107,16 @@ function openTopic(t, at = t.start) {
   [...$("topics").children].forEach((b, i) => b.setAttribute("aria-pressed", topics[i] === t));
   globe?.fly(...t.home, 1700);
   showFrame(at, 1500);
-  // The other years, so that play and the bars are ready.
-  if (t.time) Promise.all(t.frames.map((f) => map(f.file))).then(() => { if (topic === t) drawReading(); }, () => {});
+  if (t.time) loadRest(t).catch(() => {});
+}
+
+// The other months or years, so that play and the bars are ready. One at a time: a map somebody asks for must not wait behind 60 others.
+async function loadRest(t) {
+  for (const f of t.frames) {
+    if (topic !== t) return;
+    await map(f.file);
+  }
+  if (topic === t) drawReading();
 }
 
 function openStop(i) {
@@ -237,9 +245,13 @@ $("play").onclick = () => {
   closeStop();
   $("play").classList.add("on");
   $("play").setAttribute("aria-label", "Pause");
-  const next = () => (frame === topic.frames.length - 1 ? pause() : showFrame(frame + 1, 600));
-  playing = setInterval(next, 800);
-  showFrame(frame >= topic.frames.length - 2 ? 0 : frame + 1, 600);   // near the end: tell the whole story again
+  let loading = false;
+  const go = async (i) => { loading = true; await showFrame(i, 600); loading = false; };
+  playing = setInterval(() => {
+    if (loading) return;                                       // slow connection: wait for the map, do not run ahead of it
+    if (frame === topic.frames.length - 1) pause(); else go(frame + 1);
+  }, 800);
+  go(frame >= topic.frames.length - 2 ? 0 : frame + 1);        // near the end: tell the whole story again
 };
 $("frame").oninput = (e) => { pause(); closeStop(); showFrame(+e.target.value, 250); };
 $("in").onclick = () => globe?.zoom(0.62);

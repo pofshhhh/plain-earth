@@ -14,8 +14,9 @@ turn and zoom. One rule everywhere: taller and brighter means more. Pick a place
 - `tools/build.py`: turns NASA's coloured pictures and films back into numbers (`public/data`). It needs `tools/raw` and
   NASA's own films, which are too big for this repository; the site itself needs neither.
 
-Data: NASA's Scientific Visualization Studio (SVS 5313, 5176, 5533, 3912, 5011, 5669) and NASA Blue Marble. Borders and towns:
+Data: NASA's Scientific Visualization Studio (SVS 5313, 5176, 5533, 5011, 5669), NASA/JPL MUR sea
+surface temperature through NASA GIBS, and NASA Blue Marble. Borders and towns:
 Natural Earth. Values are read from picture colours, so they compare places; they are not instrument readings.
-The air, sea, lightning and dust maps start from pictures prepared by the team behind Hearth (NASA Space Apps 2026, Ulaanbaatar).
+The air, lightning and dust maps start from pictures prepared by the team behind Hearth (NASA Space Apps 2026, Ulaanbaatar).
 Built with help from an AI coding assistant.
 Not an official NASA product.

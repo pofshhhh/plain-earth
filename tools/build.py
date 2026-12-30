@@ -5,12 +5,17 @@
 Every map is a flat world map: 180 W at the left edge, 90 N at the top. `*-mask.webp` is white where
 NASA has a reading. src/topics.js says what 0 and 255 mean for each topic.
 Inputs in tools/raw (not in git): maps/ = the pictures of the Hearth project, bm8k.jpg = NASA Blue Marble,
-countries-50m.json = world-atlas, places.geojson = Natural Earth. City lights and El Nino read NASA's films themselves.
+countries-50m.json = world-atlas, places.geojson = Natural Earth. City lights and El Nino read NASA's films themselves;
+the sea downloads NASA's daily maps into sst/ by itself.
 """
 import json
+import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from functools import cache
 from pathlib import Path
+from urllib.request import urlopen
 
 import cv2
 import numpy as np
@@ -19,6 +24,8 @@ HERE = Path(__file__).parent
 RAW, OUT = HERE / "raw", HERE.parent / "public" / "data"
 LIGHTS = Path("D:/EarthJukebox/resources/01_NightLights/nightlights_flat_series_and_change_wZooms_13_EIC_2160p30_h265.mp4")
 FILM = Path("D:/EarthJukebox/push-ej/data/eic/09_SST_Anomaly")
+GIBS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326"
+        "&LAYERS=GHRSST_L4_MUR_Sea_Surface_Temperature&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/png&TIME=")
 
 
 def load(name):
@@ -113,25 +120,60 @@ def air():
     save("air-mask", np.ones((1024, 2048)), 256)
 
 
+def sea_day(day):
+    """One day of NASA/JPL's satellite sea temperatures (MUR), 0 to 32 degrees C. NaN on land and ice."""
+    file = RAW / "sst" / f"{day}.png"
+    if not file.exists():
+        with urlopen(GIBS + day, timeout=120) as r:
+            data = r.read()
+        assert data.startswith(b"\x89PNG"), f"{day}: NASA's server sent an error, run this again"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+    a = cv2.imread(str(file), cv2.IMREAD_UNCHANGED).astype(np.int32)
+    t = sea_key()[a[..., 2] << 16 | a[..., 1] << 8 | a[..., 0]]
+    return np.where(a[..., 3] > 0, t, np.nan)
+
+
+@cache
+def sea_key():
+    """NASA's own key: every colour is a step of 0.15 degrees."""
+    file = RAW / "sst" / "key.xml"
+    if not file.exists():
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(urlopen("https://gibs.earthdata.nasa.gov/colormaps/v1.3/GHRSST_Sea_Surface_Temperature.xml", timeout=60).read())
+    key = np.full(1 << 24, np.nan, np.float32)
+    steps = file.read_text(encoding="utf-8").split('title="Sea Surface Temperature"')[1].split("</Entries>")[0]
+    for r, g, b, lo, hi in re.findall(r'rgb="(\d+),(\d+),(\d+)"[^>]*? value="\[([^,]*),([^)]*)\)"', steps):
+        ends = [float(x) for x in (lo, hi) if "INF" not in x]
+        key[int(r) << 16 | int(g) << 8 | int(b)] = sum(ends) / len(ends)
+    return key
+
+
 def sea():
-    key = json.loads((RAW / "sea-key.json").read_text())["bgr"]     # 33 colours, 0 to 32 degrees C
-    k = np.array(key, np.float32)[:, ::-1]
-    k = k / k.max(1, keepdims=True)
-    for i in range(1, 5):
-        a = np.stack(load(f"02_sea_heat_sweep-{i}"), -1)
-        hi, lo = a.max(-1), a.min(-1)
-        lit = (hi > 60) & (hi - lo > 0.45 * hi)                      # a flow line, not grey land or black gaps
-        p = a[lit] / hi[lit][:, None]
-        t = np.zeros(a.shape[:2], np.float32)
-        t[lit] = ((p[:, None] - k[None]) ** 2).sum(-1).argmin(1)
-        w = wrap_blur(lit.astype(np.float32), 5)
-        temp = wrap_blur(np.where(lit, t, 0), 5) / np.maximum(w, 1e-6)
-        ok = (wrap_blur(lit.astype(np.float32), 14) > 0.03) & ~land()
-        temp = np.where(w > 0.01, temp, fill(temp, ok & (w > 0.01), 6))
-        print("sea", i, "mean", round(float((temp * ok * area(1024)).sum() / (ok * area(1024)).sum()), 1), "max", temp[ok].max().round(1))
-        save(f"sea-{i}", fill(temp, ok, 6) / 32, 1024)
-        both = ok if i == 1 else both & ok
-    save("sea-mask", both.astype(float))
+    """Five years, each month the mean of three days."""
+    names = [f"{y}-{m:02d}" for y in range(2022, 2027) for m in range(1, 13)]
+    # On 24 to 26 August 2025 NASA's map falls back to a blurred long-term average, so take the 22nd.
+    days = lambda n: [f"{n}-{d}" for d in ("05", "15", "22" if n == "2025-08" else "25")]
+
+    def month(n):
+        a = np.stack([sea_day(d) for d in days(n)])
+        seen = np.isfinite(a).sum(0)
+        return np.where(seen > 1, np.nansum(a, 0) / np.maximum(seen, 1), np.nan).astype(np.float32)
+
+    sea_key()
+    with ThreadPoolExecutor(4) as pool:
+        temps = list(pool.map(month, names))
+        ok = (sum(np.isfinite(t).astype(np.uint8) for t in temps) >= 30) & ~land()     # open water at least half the time
+
+        def write(n, t):
+            t = np.where(ok & np.isnan(t), 0, t)                     # frozen over this month
+            small = lambda x: cv2.resize(x.astype(np.float32), (1024, 512), interpolation=cv2.INTER_AREA)
+            w = small(ok)
+            save(f"sea-{n}", fill(small(np.where(ok, t, 0)) / np.maximum(w, 1e-6), w > 0.01, 3) / 32, 1024)
+            return round(float((np.where(ok, t, 0) * area(1024)).sum() / (ok * area(1024)).sum()), 2)
+
+        print("sea means", dict(zip(names, pool.map(write, names, temps))))
+    save("sea-mask", ok.astype(float))
 
 
 def lightning():

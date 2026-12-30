@@ -6,10 +6,12 @@ const brighter = (x) => (x >= 3.5 ? "Much brighter: more than three times the li
   : x >= 2.5 ? "Much brighter: about three times the light it had in 2012."
   : x >= 1.75 ? "Brighter: about twice the light it had in 2012." : "Brighter than it was in 2012.");
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const elNino = Array.from({ length: 23 }, (_, i) => {
-  const y = 2025 + Math.floor(i / 12), m = i % 12;
-  return { file: `elnino-${y}-${String(m + 1).padStart(2, "0")}`, label: i === 22 ? "Early November 2026" : `${months[m]} ${y}` };
+const monthly = (name, from, length) => Array.from({ length }, (_, i) => {
+  const y = from + Math.floor(i / 12), m = i % 12;
+  return { file: `${name}-${y}-${String(m + 1).padStart(2, "0")}`, label: `${months[m]} ${y}` };
 });
+const elNino = monthly("elnino", 2025, 23);
+elNino[22].label = "Early November 2026";
 const deg = (t) => `${Math.abs(t).toFixed(1)}°`;
 
 export const topics = [
@@ -99,23 +101,23 @@ export const topics = [
     id: "sea",
     name: "Warm seas",
     question: "How warm is the water?",
-    answer: "The brighter and taller the sea, the warmer it is: from almost freezing near the poles to about 30 degrees near the equator. The sea stores the Sun's heat and carries it around the world.",
+    answer: "The brighter and taller the sea, the warmer it is: from almost freezing near the poles to about 30 degrees near the equator. The sea stores the Sun's heat and carries it around the world. Press play to watch five years go by, month by month.",
     ramp: ["#0c2f45", "#0c5069", "#0d7f8a", "#2fb39c", "#e9ffc9"],
     ends: ["0° icy", "16° cold swim", "32° like a bath"],
     mask: "sea-mask", none: "This is land or ice. Try a place at sea.",
     real: (v) => v * 32, solid: true, tall: 0.06,
-    frames: ["March to June 2007", "June to Sept 2007", "Sept to Dec 2007", "Dec 2007 to March 2008"].map((label, i) => ({ file: `sea-${i + 1}`, label })), start: 1, time: true, unit: "°C",
-    split: [1, 3],
+    frames: monthly("sea", 2022, 60), start: 59, time: true, unit: "°C",
+    split: [9, 57],
     home: [-50, 18, 4.5],
     say: (t) => `${Math.round(t)}°C. ` + (t >= 28 ? "As warm as a heated pool. Big storms feed on water like this." : t >= 24 ? "You could swim all day." : t >= 18 ? "Fresh, but fine for a swim."
       : t >= 10 ? "Cold enough to make you gasp." : "Dangerously cold after a few minutes."),
     stops: [
-      { title: "The warmest water on Earth", at: [150, 2, 2.8], frame: 0, text: "North of New Guinea the sea is about 30 degrees, as warm as a heated pool." },
-      { title: "A warm river in the sea", at: [-66, 37.5, 2.0], frame: 1, text: "The Gulf Stream carries warm water up from Florida. Here it is about 26 degrees. Off Newfoundland, a short trip north, it is about 10." },
-      { title: "The cool strip", at: [-125, 0, 2.9], frame: 2, text: "On the equator, yet cooler than its surroundings: wind pulls cold, deep water up here. When El Niño comes, this almost stops. Open Sea fever to see it happen." },
+      { title: "Warm all year round", at: [150, 2, 2.8], frame: 57, text: "North of New Guinea the sea is about 30 degrees in every month of these five years, as warm as a heated pool." },
+      { title: "A warm river in the sea", at: [-66, 37.5, 2.0], frame: 54, text: "July 2026. The Gulf Stream carries warm water up from Florida. Here it is about 26 degrees. Off Newfoundland, a short trip north, it is about 10." },
+      { title: "The cool strip", at: [-125, 0, 2.9], frame: 9, text: "October 2022. On the equator, yet cooler than its surroundings: wind pulls cold, deep water up here. This spot is 24 degrees. When El Niño comes, this almost stops: in December 2026 the same spot is 30 degrees. Press play to watch the strip fade." },
     ],
-    source: { name: "NASA/JPL ECCO2 ocean model, 2007 to 2008", url: "https://svs.gsfc.nasa.gov/3912/" },
-    care: "A computer model of the ocean, read from NASA's colours to about one degree. The gaps between NASA's flow lines are filled in from the water next to them.",
+    source: { name: "NASA/JPL MUR sea surface temperature, 2022 to 2026", url: "https://doi.org/10.5067/GHGMR-4FJ04" },
+    care: "Satellite measurements, with the gaps under clouds filled in by NASA's computers. Each month is the average of three days. The scale stops at 0 and 32 degrees, and water that is frozen over shows as 0.",
   },
   {
     id: "lightning",
